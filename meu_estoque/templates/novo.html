@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Estoque CEC - Novo Produto{% endblock %}
+{% block nav_novo %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 mt-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2 text-primary"></i>Cadastrar Novo Produto</h5>
+            </div>
+            <div class="card-body p-4">
+                <form action="/adicionar" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Nome</label>
+                        <input type="text" name="nome" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Categoria</label>
+                        <select name="categoria" class="form-select" required>
+                            <option value="" disabled selected>Selecione...</option>
+                            {% for cat in categorias %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                            <option value="OUTROS">OUTROS</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted">Quantidade</label>
+                        <input type="number" name="quantidade" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-save me-2"></i>Salvar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

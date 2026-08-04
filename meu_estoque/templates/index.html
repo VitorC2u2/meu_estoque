@@ -1,0 +1,447 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Estilos base herdados do design corporativo */
+    body { background-color: #f8fafc !important; }
+
+    .modern-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .modern-table thead th {
+        background-color: #f1f5f9;
+        color: #64748b;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+    }
+    
+    .modern-table tbody tr {
+        transition: all 0.2s ease;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .modern-table tbody tr:hover {
+        background-color: #f8fafc;
+        transform: scale(1.001);
+    }
+
+    /* Estilo refinado para os botões */
+    .btn-modern {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Input de pesquisa e filtros */
+    .modern-input-group {
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        transition: all 0.2s ease;
+        background: #fff;
+    }
+    
+    .modern-input-group:focus-within {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    
+    .modern-input-group input, .modern-input-group select {
+        border: none;
+        background: transparent;
+        box-shadow: none !important;
+    }
+
+    /* Badges de categoria */
+    .badge-soft-primary {
+        background-color: #e0e7ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
+    }
+    
+    /* Botão de Excluir minimalista */
+    .btn-delete-subtle {
+        background-color: #fee2e2;
+        color: #dc2626;
+        border: none;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+    .btn-delete-subtle:hover {
+        background-color: #fca5a5;
+        color: #991b1b;
+        transform: translateY(-2px);
+    }
+    
+    /* Link do produto */
+    .link-produto {
+        transition: color 0.2s ease;
+    }
+    .link-produto:hover {
+        color: #3b82f6 !important;
+    }
+</style>
+
+<div class="container-fluid px-0 py-2">
+    <!-- Cabeçalho e Controles -->
+    <div class="row align-items-center mb-4 g-3">
+        <div class="col-md-4">
+            <h2 class="fw-bolder text-dark mb-1" style="letter-spacing: -0.03em;">Gestão de Estoque</h2>
+            <p class="text-secondary mb-0" style="font-size: 0.95rem;">Controle e monitoramento inteligente de insumos</p>
+        </div>
+        
+        <div class="col-md-8 d-flex gap-3 justify-content-md-end align-items-center">
+            <!-- Filtro de Categoria -->
+            <div class="modern-input-group d-flex align-items-center px-2" style="height: 42px; width: 200px;">
+                <i class="bi bi-funnel text-muted ms-1"></i>
+                <select id="filtroCategoria" class="form-select py-0 fw-medium text-secondary" style="cursor: pointer; font-size: 0.9rem;">
+                    <option value="">Todas Categorias</option>
+                </select>
+            </div>
+
+            <!-- Barra de Pesquisa -->
+            <div class="modern-input-group d-flex align-items-center px-2" style="height: 42px; width: 250px;">
+                <i class="bi bi-search text-muted ms-1"></i>
+                <input type="text" id="pesquisaProduto" class="form-control py-0" placeholder="Pesquisar produto..." style="font-size: 0.9rem;">
+            </div>
+
+            <!-- Botão Novo Produto -->
+            <a href="{{ url_for('novo_produto') }}" class="btn btn-primary btn-modern px-4 d-flex align-items-center gap-2" style="height: 42px;">
+                <i class="bi bi-plus-lg"></i> Novo Produto
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabela Principal -->
+    <div class="modern-card">
+        <div class="table-responsive">
+            <table class="table modern-table align-middle mb-0" style="font-size: 0.95rem;">
+                <thead>
+                    <tr>
+                        <th class="py-3 ps-4" style="width: 5%;">ID</th>
+                        <th class="py-3" style="width: 35%;">Nome do Produto</th>
+                        <th class="py-3 text-center" style="width: 15%;">Categoria</th>
+                        <th class="py-3 text-center" style="width: 10%;">Estoque</th>
+                        <th class="py-3 text-center" style="width: 10%;">Mínimo</th>
+                        <th class="py-3 text-end pe-4" style="width: 25%;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for produto in produtos %}
+                    <tr class="produto-row" data-categoria-original="{{ produto.categoria }}">
+                        <td class="ps-4 text-muted fw-medium">#{{ produto.id }}</td>
+                        
+                        <td style="letter-spacing: -0.01em;">
+                            <a href="#" class="text-decoration-none fw-bold text-dark link-produto produto-nome" data-bs-toggle="modal" data-bs-target="#modalEditar{{ produto.id }}" title="Clique para editar este produto">
+                                {{ produto.nome }}
+                            </a>
+                        </td>
+                        
+                        <td class="text-center">
+                            <span class="badge badge-soft-primary rounded-pill px-3 py-2 fw-semibold badge-categoria" style="font-size: 0.75rem;">
+                                {{ produto.categoria }}
+                            </span>
+                        </td>
+                        
+                        <td class="text-center">
+                            {% if produto.quantidade <= (produto.estoque_minimo or 5) %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.85rem;">
+                                    <i class="bi bi-exclamation-triangle-fill" style="font-size: 0.75rem;"></i> {{ produto.quantidade }}
+                                </span>
+                            {% else %}
+                                <span class="fw-bold text-success" style="font-size: 1.05rem;">{{ produto.quantidade }}</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="text-center text-muted fw-medium">{{ produto.estoque_minimo }}</td>
+                        
+                        <td class="text-end pe-4">
+    <div class="d-flex justify-content-end align-items-center gap-2">
+        
+        <!-- Botão de Adicionar Item (Entrada) -->
+        <button type="button" class="btn btn-sm btn-success btn-modern px-3 py-1 fw-semibold d-flex align-items-center gap-1 shadow-sm btn-adicionar" 
+                data-id="{{ produto.id }}"
+                data-nome="{{ produto.nome }}"
+                data-quantidade="{{ produto.quantidade }}"
+                title="Registrar Entrada">
+            <i class="bi bi-box-arrow-in-down"></i> Adicionar
+        </button>
+
+        <!-- Botão de Retirada -->
+        <button type="button" class="btn btn-sm btn-danger btn-modern px-3 py-1 fw-semibold d-flex align-items-center gap-1 shadow-sm btn-retirada" 
+                data-id="{{ produto.id }}"
+                data-nome="{{ produto.nome }}"
+                data-quantidade="{{ produto.quantidade }}"
+                title="Registrar Retirada">
+            <i class="bi bi-box-arrow-up-right"></i> Retirada
+        </button>
+
+        <!-- Botão de Excluir -->
+        <form action="{{ url_for('deletar', id=produto.id) }}" method="GET" class="d-inline m-0 p-0" onsubmit="return confirm('ATENÇÃO: Tem certeza que deseja excluir o produto {{ produto.nome }}?');">
+            <button type="submit" class="btn btn-sm btn-delete-subtle px-2 py-1 shadow-sm" title="Excluir Produto">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </form>
+        
+    </div>
+</td>
+                    </tr>
+
+                    <!-- ================= MODAL DE EDIÇÃO INDIVIDUAL ================= -->
+                    <div class="modal fade" id="modalEditar{{ produto.id }}" tabindex="-1" aria-labelledby="modalEditarLabel{{ produto.id }}" aria-hidden="true">
+                      <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                          <div class="modal-header bg-primary text-white border-0 py-3" style="border-radius: 16px 16px 0 0;">
+                            <h5 class="modal-title fw-bold" id="modalEditarLabel{{ produto.id }}"><i class="bi bi-pencil-square me-2"></i>Editar Informações</h5>
+                            <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                          </div>
+                          
+                          <form action="/editar_produto/{{ produto.id }}" method="POST">
+                              <div class="modal-body p-4">
+                                  <div class="mb-3">
+                                      <label class="form-label fw-semibold text-secondary">Nome do Produto</label>
+                                      <input type="text" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" name="nome" value="{{ produto.nome }}" required>
+                                  </div>
+                                  
+                                  <div class="row mb-3">
+                                      <div class="col-md-6">
+                                          <label class="form-label fw-semibold text-secondary">Categoria</label>
+                                          <select class="form-select form-select-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" name="categoria" required>
+                                              {% for cat in categorias %}
+                                                  <option value="{{ cat }}" {% if cat == produto.categoria %}selected{% endif %}>{{ cat }}</option>
+                                              {% endfor %}
+                                          </select>
+                                      </div>
+                                      <div class="col-md-6 mt-3 mt-md-0">
+                                          <label class="form-label fw-semibold text-secondary">Estoque Mínimo</label>
+                                          <input type="number" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" name="estoque_minimo" value="{{ produto.estoque_minimo }}">
+                                      </div>
+                                  </div>
+
+                                  <div class="mb-4">
+                                      <label class="form-label fw-semibold text-secondary">Quantidade Atual</label>
+                                      <input type="number" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" name="quantidade" value="{{ produto.quantidade }}" required>
+                                  </div>
+                                  
+                                  <hr class="text-secondary-subtle my-4">
+                                  
+                                  <div class="alert alert-primary border-primary-subtle d-flex align-items-center mb-0" role="alert" style="border-radius: 10px;">
+                                      <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                                      <div>
+                                          A edição será registrada automaticamente no histórico com o seu <strong>usuário logado</strong>.
+                                      </div>
+                                  </div>
+                              </div>
+                              
+                              <div class="modal-footer bg-light border-0 py-3" style="border-radius: 0 0 16px 16px;">
+                                <button type="button" class="btn btn-light border btn-modern px-4" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary btn-modern px-4 fw-bold shadow-sm">
+                                    <i class="bi bi-save me-1"></i> Salvar Alterações
+                                </button>
+                              </div>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- ================= FIM MODAL DE EDIÇÃO ================= -->
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL DE ADIÇÃO (ENTRADA) ================= -->
+<div class="modal fade" id="modalAdicionar" tabindex="-1" aria-labelledby="modalAdicionarLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-success text-white border-0 py-3" style="border-radius: 16px 16px 0 0;">
+        <h5 class="modal-title fw-bold" id="modalAdicionarLabel"><i class="bi bi-box-arrow-in-down me-2"></i>Adicionar Item ao Estoque</h5>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      
+      <form id="formAdicionar" method="POST" action="">
+          <div class="modal-body p-4">
+              <div class="p-3 bg-light rounded-3 border border-secondary-subtle mb-4">
+                  <label class="form-label text-muted small fw-bolder text-uppercase mb-1" style="letter-spacing: 0.05em;">Produto Selecionado</label>
+                  <p id="modalProdutoNomeAdicionar" class="fw-bold fs-5 mb-1 text-dark">-</p>
+                  <div class="d-flex align-items-center gap-2 mt-2">
+                      <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-1">Estoque Atual</span>
+                      <span id="modalEstoqueAtualAdicionar" class="fw-bolder text-dark fs-5">0</span>
+                  </div>
+              </div>
+              
+              <div class="mb-2">
+                  <label for="qtdAdicionar" class="form-label fw-semibold text-secondary">Quantidade a adicionar <span class="text-danger">*</span></label>
+                  <input type="number" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" id="qtdAdicionar" name="quantidade" value="1" min="1" required>
+                  <div class="form-text mt-2 text-muted"><i class="bi bi-info-circle me-1"></i>A quantidade será somada ao estoque atual. O seu usuário logado será registrado automaticamente.</div>
+              </div>
+          </div>
+          
+          <div class="modal-footer bg-light border-0 py-3" style="border-radius: 0 0 16px 16px;">
+            <button type="button" class="btn btn-light border btn-modern px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success btn-modern px-4 fw-bold shadow-sm">Confirmar Adição</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL DE RETIRADA ================= -->
+<div class="modal fade" id="modalRetirada" tabindex="-1" aria-labelledby="modalRetiradaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-danger text-white border-0 py-3" style="border-radius: 16px 16px 0 0;">
+        <h5 class="modal-title fw-bold" id="modalRetiradaLabel"><i class="bi bi-box-arrow-up-right me-2"></i>Registrar Retirada de Estoque</h5>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      
+      <form id="formRetirada" method="POST" action="">
+          <div class="modal-body p-4">
+              <div class="p-3 bg-light rounded-3 border border-secondary-subtle mb-4">
+                  <label class="form-label text-muted small fw-bolder text-uppercase mb-1" style="letter-spacing: 0.05em;">Produto Selecionado</label>
+                  <p id="modalProdutoNomeRetirada" class="fw-bold fs-5 mb-1 text-dark">-</p>
+                  <div class="d-flex align-items-center gap-2 mt-2">
+                      <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-1">Estoque Disponível</span>
+                      <span id="modalEstoqueAtualRetirada" class="fw-bolder text-dark fs-5">0</span>
+                  </div>
+              </div>
+              
+              <div class="mb-2">
+                  <label for="qtdRetirada" class="form-label fw-semibold text-secondary">Quantidade a retirar <span class="text-danger">*</span></label>
+                  <input type="number" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" id="qtdRetirada" name="quantidade" value="1" min="1" required>
+                  <div class="form-text mt-2 text-muted"><i class="bi bi-info-circle me-1"></i>A quantidade não pode ultrapassar o estoque disponível. O seu usuário logado será registrado automaticamente.</div>
+              </div>
+          </div>
+          
+          <div class="modal-footer bg-light border-0 py-3" style="border-radius: 0 0 16px 16px;">
+            <button type="button" class="btn btn-light border btn-modern px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger btn-modern px-4 fw-bold shadow-sm">Confirmar Retirada</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Evento para abrir o modal de Adicionar (Entrada)
+    document.querySelectorAll('.btn-adicionar').forEach(button => {
+        button.addEventListener('click', function() {
+            let id = this.getAttribute('data-id');
+            let nomeOriginal = this.getAttribute('data-nome');
+            let estoqueAtual = this.getAttribute('data-quantidade');
+            
+            let nomeLimpo = nomeOriginal.replace(/^\[(.*?)\]\s*/, '');
+            
+            document.getElementById('modalProdutoNomeAdicionar').textContent = nomeLimpo;
+            document.getElementById('modalEstoqueAtualAdicionar').textContent = estoqueAtual;
+            document.getElementById('qtdAdicionar').value = 1;
+            
+            const form = document.getElementById('formAdicionar');
+            form.action = `/entrada/${id}`;
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalAdicionar'));
+            modal.show();
+        });
+    });
+
+    // Evento para abrir o modal de Retirada
+    document.querySelectorAll('.btn-retirada').forEach(button => {
+        button.addEventListener('click', function() {
+            let id = this.getAttribute('data-id');
+            let nomeOriginal = this.getAttribute('data-nome');
+            let estoqueAtual = this.getAttribute('data-quantidade');
+            
+            let nomeLimpo = nomeOriginal.replace(/^\[(.*?)\]\s*/, '');
+            
+            document.getElementById('modalProdutoNomeRetirada').textContent = nomeLimpo;
+            document.getElementById('modalEstoqueAtualRetirada').textContent = estoqueAtual;
+            
+            let inputQtd = document.getElementById('qtdRetirada');
+            inputQtd.value = 1; 
+            inputQtd.max = estoqueAtual; 
+            
+            const form = document.getElementById('formRetirada');
+            form.action = `/retirar/${id}`; 
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalRetirada'));
+            modal.show();
+        });
+    });
+
+    // Filtros de Categoria e Pesquisa
+    const tableRows = document.querySelectorAll('.produto-row');
+    const selectCategoria = document.getElementById('filtroCategoria');
+    const inputPesquisa = document.getElementById('pesquisaProduto');
+    const categoriasUnicas = new Set();
+
+    tableRows.forEach(row => {
+        const nomeEl = row.querySelector('.produto-nome');
+        const badgeEl = row.querySelector('.badge-categoria');
+        
+        if (nomeEl) {
+            let textoOriginal = nomeEl.textContent.trim();
+            let match = textoOriginal.match(/^\[(.*?)\]\s*(.*)$/);
+            
+            let categoriaFinal = row.getAttribute('data-categoria-original') || "GERAL";
+            
+            if (match) {
+                categoriaFinal = match[1].trim(); 
+                nomeEl.textContent = match[2].trim(); 
+            }
+            
+            row.dataset.categoriaFiltro = categoriaFinal;
+            categoriasUnicas.add(categoriaFinal);
+            
+            if (badgeEl) {
+                badgeEl.textContent = categoriaFinal;
+            }
+        }
+    });
+
+    Array.from(categoriasUnicas).sort().forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        selectCategoria.appendChild(option);
+    });
+
+    function aplicarFiltros() {
+        const categoriaSelecionada = selectCategoria.value.toLowerCase();
+        const termoPesquisa = inputPesquisa.value.toLowerCase();
+
+        tableRows.forEach(row => {
+            const categoriaRow = row.dataset.categoriaFiltro.toLowerCase();
+            const nomeRow = row.querySelector('.produto-nome').textContent.toLowerCase();
+            
+            const matchCategoria = categoriaSelecionada === "" || categoriaRow === categoriaSelecionada;
+            const matchPesquisa = termoPesquisa === "" || nomeRow.includes(termoPesquisa);
+
+            if (matchCategoria && matchPesquisa) {
+                row.style.display = ''; 
+            } else {
+                row.style.display = 'none'; 
+            }
+        });
+    }
+
+    if(selectCategoria) selectCategoria.addEventListener('change', aplicarFiltros);
+    if(inputPesquisa) inputPesquisa.addEventListener('input', aplicarFiltros);
+});
+</script>
+{% endblock %}

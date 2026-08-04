@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Estoque PRO - Controle de Bandeiras{% endblock %}
+{% block nav_bandeiras %}active{% endblock %}
+
+{% block content %}
+<style>
+    /* Estilo da barra de pesquisa herdado do design principal */
+    .modern-input-group {
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        transition: all 0.2s ease;
+        background: #fff;
+    }
+    
+    .modern-input-group:focus-within {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    
+    .modern-input-group input {
+        border: none;
+        background: transparent;
+        box-shadow: none !important;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="mb-0 fw-bold"><i class="bi bi-flag me-2 text-primary"></i>Bandeiras</h4>
+        <p class="text-muted mb-0 small">Controle de Mastro e Mesa (Países e Interno)</p>
+    </div>
+    
+    <!-- Barra de Pesquisa Adicionada Aqui -->
+    <div class="modern-input-group d-flex align-items-center px-2" style="height: 42px; width: 250px;">
+        <i class="bi bi-search text-muted ms-1"></i>
+        <input type="text" id="pesquisaBandeira" class="form-control py-0" placeholder="Pesquisar bandeira..." style="font-size: 0.9rem;">
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4 text-center">Imagem</th>
+                    <th>Nome / Local</th>
+                    <th>Tipo</th>
+                    <th class="text-center">Qtd. Mastro</th>
+                    <th class="text-center">Qtd. Mesa</th>
+                    <th class="text-center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bandeiras %}
+                <!-- Adicionada a classe 'bandeira-row' para o JavaScript encontrar a linha -->
+                <tr class="bandeira-row">
+                    <td class="ps-4 text-center">
+                        {% if b['imagem'] %}
+                            {% if b['imagem'].startswith('http') %}
+                                <img src="{{ b['imagem'] }}" alt="{{ b['nome'] }}" style="width: 50px; height: auto; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='img/bandeiras/' + b['imagem']) }}" alt="{{ b['nome'] }}" style="width: 50px; height: auto; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                            {% endif %}
+                        {% else %}
+                            <div class="bg-light text-muted rounded d-inline-flex align-items-center justify-content-center" style="width: 50px; height: 35px; border: 1px dashed #ccc;">
+                                <i class="bi bi-image"></i>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <!-- Adicionada a classe 'bandeira-nome' para o JavaScript ler o texto -->
+                    <td class="fw-bold bandeira-nome">{{ b['nome'] }}</td>
+                    <td><span class="badge bg-secondary">{{ b['tipo'] }}</span></td>
+                    <td class="text-center fw-bold">{{ b['qtd_mastro'] }}</td>
+                    <td class="text-center fw-bold">{{ b['qtd_mesa'] }}</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editarBandeira{{ b['id'] }}">
+                            <i class="bi bi-pencil"></i> Editar
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Modal de Edição -->
+                <div class="modal fade" id="editarBandeira{{ b['id'] }}" tabindex="-1" aria-labelledby="editarBandeiraLabel{{ b['id'] }}" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content border-0 shadow">
+                            <div class="modal-header bg-light border-0">
+                                <h5 class="modal-title fw-bold" id="editarBandeiraLabel{{ b['id'] }}">
+                                    <i class="bi bi-pencil-square text-primary me-2"></i>Editar: {{ b['nome'] }}
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form action="{{ url_for('editar_bandeira', id=b['id']) }}" method="POST">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="imagem_{{ b['id'] }}" class="form-label fw-bold text-secondary">
+                                            <i class="bi bi-image"></i> Nome ou Link da Imagem
+                                        </label>
+                                        <input type="text" class="form-control bg-light border-0" id="imagem_{{ b['id'] }}" name="imagem" placeholder="Ex: brasil.png ou https://link.com/img.png" value="{{ b['imagem'] if b['imagem'] else '' }}">
+                                        <div class="form-text">
+                                            Digite o nome do arquivo (se estiver na pasta static/img/bandeiras) ou cole o link direto da internet.
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="qtd_mastro_{{ b['id'] }}" class="form-label fw-bold text-secondary">Qtd. Mastro</label>
+                                            <input type="number" class="form-control bg-light border-0" id="qtd_mastro_{{ b['id'] }}" name="qtd_mastro" value="{{ b['qtd_mastro'] }}" min="0">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="qtd_mesa_{{ b['id'] }}" class="form-label fw-bold text-secondary">Qtd. Mesa</label>
+                                            <input type="number" class="form-control bg-light border-0" id="qtd_mesa_{{ b['id'] }}" name="qtd_mesa" value="{{ b['qtd_mesa'] }}" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-0 bg-light">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary px-4 fw-bold">Salvar Alterações</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <!-- Fim do Modal -->
+
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        Nenhuma bandeira cadastrada ainda.<br>
+                        <small>Os dados precisam ser importados da planilha.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputPesquisa = document.getElementById('pesquisaBandeira');
+    const tableRows = document.querySelectorAll('.bandeira-row');
+
+    inputPesquisa.addEventListener('input', function() {
+        const termoPesquisa = this.value.toLowerCase();
+
+        tableRows.forEach(row => {
+            const nomeBandeira = row.querySelector('.bandeira-nome').textContent.toLowerCase();
+            
+            if (nomeBandeira.includes(termoPesquisa)) {
+                row.style.display = ''; 
+            } else {
+                row.style.display = 'none'; 
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

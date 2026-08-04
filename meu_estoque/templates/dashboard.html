@@ -1,0 +1,338 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    body { background-color: #f8fafc !important; }
+
+    /* Cards de Resumo */
+    .kpi-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        padding: 24px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: transform 0.2s ease;
+    }
+    .kpi-card:hover {
+        transform: translateY(-3px);
+    }
+    .kpi-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+    }
+
+    /* Cards de Tabelas */
+    .modern-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        height: 100%;
+    }
+    .card-header-modern {
+        padding: 20px 24px;
+        border-bottom: 1px solid #f1f5f9;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .modern-list .list-group-item {
+        border: none;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 16px 24px;
+        transition: background-color 0.2s;
+    }
+    .modern-list .list-group-item:hover {
+        background-color: #f8fafc;
+    }
+    .modern-list .list-group-item:last-child {
+        border-bottom: none;
+    }
+
+    /* Estilo para os botões modernos */
+    .btn-modern {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<div class="container-fluid px-0 py-2">
+    <!-- Cabeçalho e Botões de Relatório -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bolder text-dark mb-1" style="letter-spacing: -0.03em;">Dashboard Gerencial</h2>
+            <p class="text-secondary mb-0" style="font-size: 0.95rem;">Visão geral do estoque e últimas movimentações</p>
+        </div>
+        
+        <!-- Botões para baixar PDF de Entradas e Saídas -->
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button type="button" class="btn btn-outline-success btn-modern px-3 py-2 d-flex align-items-center gap-2 shadow-sm" onclick="abrirModalRelatorio('Entrada')">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Relatório de Entradas
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-modern px-3 py-2 d-flex align-items-center gap-2 shadow-sm" onclick="abrirModalRelatorio('Saída')">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Relatório de Saídas
+            </button>
+        </div>
+    </div>
+
+    <!-- Indicadores Principais (KPIs) -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-6">
+            <div class="kpi-card">
+                <div class="kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.8rem; letter-spacing: 0.05em;">Itens Cadastrados</h6>
+                    <h2 class="fw-bolder text-dark mb-0">{{ total_itens }}</h2>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="kpi-card border-danger-subtle">
+                <div class="kpi-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.8rem; letter-spacing: 0.05em;">Alertas de Estoque Mínimo</h6>
+                    <h2 class="fw-bolder text-danger mb-0">{{ alertas }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabelas de Histórico -->
+    <div class="row g-4 mb-4">
+        
+        <!-- Últimas Saídas -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="card-header-modern text-danger bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-up-right-circle-fill fs-5"></i> Últimas Retiradas (Saídas)
+                </div>
+                <div class="list-group modern-list list-group-flush">
+                    {% if ultimas_saidas %}
+                        {% for mov in ultimas_saidas %}
+                        <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                           data-bs-toggle="modal" 
+                           data-bs-target="#modalDetalheHistorico"
+                           data-produto="{{ mov.nome_produto }}"
+                           data-mudanca="{{ mov.valor_novo }}"
+                           data-responsavel="{{ mov.responsavel }}"
+                           data-data="{{ mov.data_hora }}"
+                           onclick="preencherDetalhesHistorico(this)">
+                            <div>
+                                <h6 class="mb-1 fw-bold text-dark">{{ mov.nome_produto }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ mov.responsavel }} &bull; 
+                                    <i class="bi bi-clock ms-1 me-1"></i>{{ mov.data_hora }}
+                                </small>
+                            </div>
+                            <span class="badge bg-danger rounded-pill px-3 py-2 fs-6 shadow-sm">
+                                - {{ mov.quantidade }}
+                            </span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-inbox fs-3 d-block mb-2 opacity-50"></i>
+                            Nenhuma saída registrada recentemente.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Últimas Entradas -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="card-header-modern text-success bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-down-left-circle-fill fs-5"></i> Últimas Entradas
+                </div>
+                <div class="list-group modern-list list-group-flush">
+                    {% if ultimas_entradas %}
+                        {% for mov in ultimas_entradas %}
+                        <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                           data-bs-toggle="modal" 
+                           data-bs-target="#modalDetalheHistorico"
+                           data-produto="{{ mov.nome_produto }}"
+                           data-mudanca="{{ mov.valor_novo }}"
+                           data-responsavel="{{ mov.responsavel }}"
+                           data-data="{{ mov.data_hora }}"
+                           onclick="preencherDetalhesHistorico(this)">
+                            <div>
+                                <h6 class="mb-1 fw-bold text-dark">{{ mov.nome_produto }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ mov.responsavel }} &bull; 
+                                    <i class="bi bi-clock ms-1 me-1"></i>{{ mov.data_hora }}
+                                </small>
+                            </div>
+                            <span class="badge bg-success rounded-pill px-3 py-2 fs-6 shadow-sm">
+                                + {{ mov.quantidade }}
+                            </span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-inbox fs-3 d-block mb-2 opacity-50"></i>
+                            Nenhuma entrada registrada recentemente.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEÇÃO: Histórico de Edições (Auditoria Clicável com Mudanças Detalhadas) -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern text-primary bg-white d-flex align-items-center gap-2">
+                    <i class="bi bi-pencil-square fs-5"></i> Histórico de Edições de Produtos
+                </div>
+                <div class="list-group modern-list list-group-flush">
+                    {% if ultimas_edicoes %}
+                        {% for mov in ultimas_edicoes %}
+                        <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                           data-bs-toggle="modal" 
+                           data-bs-target="#modalDetalheHistorico"
+                           data-produto="{{ mov.nome_produto }}"
+                           data-mudanca="{{ mov.valor_novo }}"
+                           data-responsavel="{{ mov.responsavel }}"
+                           data-data="{{ mov.data_hora }}"
+                           onclick="preencherDetalhesHistorico(this)">
+                            <div>
+                                <h6 class="mb-1 fw-bold text-dark">{{ mov.nome_produto }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-person me-1"></i>Editado por: <strong>{{ mov.responsavel }}</strong> &bull; 
+                                    <i class="bi bi-clock ms-1 me-1"></i>{{ mov.data_hora }}
+                                </small>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 shadow-sm" style="font-weight: 500;">
+                                Atualização de Cadastro
+                            </span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="bi bi-journal-x fs-3 d-block mb-2 opacity-50"></i>
+                            Nenhuma edição de produto registrada recentemente.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <br>
+
+</div>
+
+<!-- ================= MODAL DE SELEÇÃO DE DATAS PARA PDF ================= -->
+<div class="modal fade" id="modalRelatorioPDF" tabindex="-1" aria-labelledby="modalRelatorioPDFLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-dark text-white border-0 py-3" style="border-radius: 16px 16px 0 0;">
+        <h5 class="modal-title fw-bold" id="modalRelatorioPDFLabel"><i class="bi bi-calendar-range me-2"></i>Selecionar Período do Relatório</h5>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      
+      <form id="formRelatorioPDF" method="GET" action="{{ url_for('relatorio_movimentacoes') }}" target="_blank">
+          <div class="modal-body p-4">
+              <input type="hidden" id="tipoRelatorio" name="tipo" value="">
+              
+              <div class="mb-3">
+                  <label for="dataInicio" class="form-label fw-semibold text-secondary">Data de Início</label>
+                  <input type="date" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" id="dataInicio" name="data_inicio" required>
+              </div>
+              
+              <div class="mb-2">
+                  <label for="dataFim" class="form-label fw-semibold text-secondary">Data de Término</label>
+                  <input type="date" class="form-control form-control-lg shadow-none" style="border-radius: 10px; font-size: 1rem;" id="dataFim" name="data_fim" required>
+              </div>
+          </div>
+          
+          <div class="modal-footer bg-light border-0 py-3" style="border-radius: 0 0 16px 16px;">
+            <button type="button" class="btn btn-light border btn-modern px-4" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-dark btn-modern px-4 fw-bold shadow-sm">Gerar Relatório PDF</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL DE DETALHES DO HISTÓRICO DE MOVIMENTAÇÕES ================= -->
+<div class="modal fade" id="modalDetalheHistorico" tabindex="-1" aria-labelledby="modalDetalheHistoricoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-primary text-white border-0 py-3" style="border-radius: 16px 16px 0 0;">
+        <h5 class="modal-title fw-bold" id="modalDetalheHistoricoLabel"><i class="bi bi-info-circle-fill me-2"></i>Detalhes da Movimentação</h5>
+        <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      
+      <div class="modal-body p-4">
+          <div class="mb-3">
+              <label class="form-label text-muted small fw-bolder text-uppercase mb-1">Produto</label>
+              <p id="detalheProduto" class="fw-bold fs-5 text-dark mb-0">-</p>
+          </div>
+          
+          <div class="mb-3 p-3 bg-light rounded-3 border">
+              <label class="form-label text-muted small fw-bolder text-uppercase mb-1">Modificações Realizadas (De para):</label>
+              <p id="detalheMudanca" class="fw-semibold text-danger mb-0" style="white-space: pre-line;">-</p>
+          </div>
+          
+          <div class="row mb-3">
+              <div class="col-md-6">
+                  <label class="form-label text-muted small fw-bolder text-uppercase mb-1">Responsável</label>
+                  <p id="detalheResponsavel" class="fw-semibold text-dark mb-0">-</p>
+              </div>
+              <div class="col-md-6">
+                  <label class="form-label text-muted small fw-bolder text-uppercase mb-1">Data e Hora</label>
+                  <p id="detalheData" class="fw-semibold text-dark mb-0">-</p>
+              </div>
+          </div>
+      </div>
+      
+      <div class="modal-footer bg-light border-0 py-3" style="border-radius: 0 0 16px 16px;">
+        <button type="button" class="btn btn-secondary btn-modern px-4" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function abrirModalRelatorio(tipo) {
+    document.getElementById('tipoRelatorio').value = tipo;
+    
+    let hoje = new Date().toISOString().split('T')[0];
+    let primeiroDiaMes = new Date(new Date().getFullYear(), new Date().getMonth(), 2).toISOString().split('T')[0];
+    
+    document.getElementById('dataInicio').value = primeiroDiaMes;
+    document.getElementById('dataFim').value = hoje;
+    
+    const modal = new bootstrap.Modal(document.getElementById('modalRelatorioPDF'));
+    modal.show();
+}
+
+function preencherDetalhesHistorico(element) {
+    document.getElementById('detalheProduto').textContent = element.getAttribute('data-produto');
+    document.getElementById('detalheMudanca').textContent = element.getAttribute('data-mudanca') || "Nenhuma alteração detalhada.";
+    document.getElementById('detalheResponsavel').textContent = element.getAttribute('data-responsavel');
+    document.getElementById('detalheData').textContent = element.getAttribute('data-data');
+}
+</script>
+{% endblock %}
