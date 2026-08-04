@@ -526,25 +526,5 @@ def relatorio_movimentacoes():
                            data_fim=data_h_fim)
 
 if __name__ == '__main__':
-    init_db()
-    
-    ip_local = "127.0.0.1"
-    
-    info = ServiceInfo(
-        "_http._tcp.local.",
-        "EstoqueCruz._http._tcp.local.",  
-        addresses=[socket.inet_aton("127.0.0.1")],
-        port=5000,
-        server="estoquecruz.local.",       
-    )
-    
-    zc = Zeroconf()
-    try:
-        zc.register_service(info)
-        print("=====================================================")
-        print("🌐 Sistema disponível em: http://estoquecruz.local:5000")
-        print("=====================================================")
-        app.run(host='0.0.0.0', port=5000, debug=False)
-    finally:
-        zc.unregister_service(info)
-        zc.close()
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port)
